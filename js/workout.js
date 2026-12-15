@@ -96,7 +96,7 @@ function renderWorkout(dir) {
       <svg class="ring" viewBox="0 0 248 248"><circle class="track" cx="124" cy="124" r="${R}"/><circle id="arc" class="arc" cx="124" cy="124" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
       <button class="ring-btn ${running ? '' : 'off'}" data-a="log" ${running ? '' : 'disabled'}>
         <span id="reps" class="reps tnum">${running ? A.run.reps.length : 0}</span>
-        <span class="ring-lbl">${running ? 'Tap to log rep' : 'reps'}</span>
+        <span class="ring-lbl">${running ? (cfg.tapToFinish ? 'Tap when done' : 'Tap to log rep') : 'reps'}</span>
       </button>
     </div>
     <div class="under">
@@ -105,7 +105,9 @@ function renderWorkout(dir) {
         : cfg.sides && setI === 0 ? `<button class="text-btn" data-a="side">Start side: ${ex.startSide === 'L' ? 'Left' : 'Right'}</button>` : ''}
     </div>
     <div class="wk-foot">
-      ${running
+      ${running && cfg.tapToFinish
+        ? `<div class="tap-hint">Tap the ring when you set the bag down</div>`
+        : running
         ? `<button class="hold" id="hold"><span class="fill"></span><span class="lbl">Hold to stop</span></button>`
         : `<button class="btn primary xl" data-a="start">${setI ? `Start set ${setI + 1}` : 'Start'}</button>`}
       <div class="next">${next ? `<span>Next</span><b>${esc(nextCfg.name)} · ${esc(targetText(nextCfg, next.target))}</b>` : '<span>Last exercise</span>'}</div>
@@ -147,6 +149,7 @@ function onSecond(sec) {
   if (sec < 0) { cue.count(); haptic(20); return; }
   if (cfg.timer === 'leadin' && sec === 0) { cue.go(); haptic(60); return; }
   if (cfg.timer === 'emom' && sec % 60 === 0 && sec < t.time) { cue.go(); haptic(60); return; }
+  if (cfg.countTicks && sec > 0 && sec < t.time) { (t.time - sec <= cfg.countTicks ? cue.final : cue.tick)(); return; }
   if (cfg.timer === 'countdown-metronome' && sec < t.time) cue.tick();
   if (cfg.timer === 'countdown-metronome' && sec > t.time) cue.tick();
 }
@@ -220,6 +223,10 @@ const actions = {
   },
   log: () => {
     if (!A.run) return;
+    if (cfgOf(cur()).tapToFinish) {
+      if (elapsed() < 0) return;                      // ignore taps during the 3-2-1 lead-in
+      A.run.reps.push(Date.now()); return commitStop(Date.now());
+    }
     A.run.reps.push(Date.now()); persist(); haptic(12);
     const r = document.getElementById('reps'); r.textContent = A.run.reps.length;
     r.classList.remove('pop'); void r.offsetWidth; r.classList.add('pop');

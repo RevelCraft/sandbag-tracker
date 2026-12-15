@@ -34,6 +34,7 @@ export const cue = {
   zero: () => { for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) alarmBurst(r * 700 + i * 140); },
   tick: () => beep(2000, 0.04, 0.6, 'square'),
   count: () => beep(1800, 0.15, 0.9, 'square'),
+  final: () => beep(2800, 0.12, 0.9, 'square'),
   go: () => { beep(2500, 0.4, 0.9, 'square'); beep(3150, 0.4, 0.5, 'square'); },
 };
 export function haptic(ms = 12) { if (navigator.vibrate) navigator.vibrate(ms); }

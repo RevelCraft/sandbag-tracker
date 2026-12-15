@@ -193,3 +193,4 @@ input[type=date] { color-scheme: dark; }
 .acc-txt { color: var(--acc); font-weight: 600; }
 .emom { color: var(--t2); letter-spacing: .08em; } .emom b { color: var(--t1); }
 .clock.leadin { color: var(--acc); }
+.tap-hint { height: 84px; display: grid; place-items: center; color: var(--t3); font-size: 14px; border: 1px dashed var(--line2); border-radius: 24px; }
