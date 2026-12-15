@@ -1,5 +1,5 @@
 // Bump VERSION on every deploy so phones pick up the new files.
-const VERSION = 'sandbag-v3';
+const VERSION = 'sandbag-v4';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css', 'fonts/inter.woff2',
   'js/app.js', 'js/db.js', 'js/ui.js', 'js/audio.js', 'js/logic.js', 'js/program.js', 'js/workout.js', 'js/history.js',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable.png'];

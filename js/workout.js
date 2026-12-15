@@ -116,21 +116,39 @@ function renderWorkout(dir) {
   tickH = setInterval(tick, 100);
 }
 
+const timed = cfg => cfg.timer !== 'stopwatch';
 function clockText() {
-  const ex = cur(), cfg = cfgOf(ex), t = ex.target;
-  if (cfg.timer === 'stopwatch') return A.run && A.showTime ? fmt(elapsed()) : (A.run ? '' : '0:00');
+  const ex = cur(), cfg = cfgOf(ex), t = ex.target, el = elapsed();
+  if (cfg.timer === 'stopwatch') return A.run && A.showTime ? fmt(el) : (A.run ? '' : '0:00');
   if (!A.run) return fmt(t.time);
-  const left = t.time - elapsed();
-  return left > 0 ? fmt(Math.ceil(left)) : '+' + fmt(-left);
+  if (el < 0) return String(Math.ceil(-el));                       // lead-in 3, 2, 1
+  if (el >= t.time) return '+' + fmt(el - t.time);
+  if (cfg.timer === 'emom') return fmt(Math.ceil(60 - (el % 60)));  // time left in this minute
+  return fmt(Math.ceil(t.time - el));
 }
 function subText() {
-  const cfg = cfgOf(cur());
+  const cfg = cfgOf(cur()), t = cur().target, el = elapsed();
   if (cfg.timer === 'stopwatch') {
     if (!A.run) return '<span class="muted">Stopwatch</span>';
     return `<button class="text-btn small" data-a="toggleTime">${A.showTime ? 'Hide time' : 'Show time'}</button>`;
   }
-  if (!A.run) return '<span class="muted">Ready</span>';
-  return elapsed() >= cur().target.time ? '<span class="ot-txt">Overtime</span>' : '<span class="muted">Remaining</span>';
+  if (cfg.timer === 'emom') {
+    if (!A.run) return `<span class="muted">${t.time / 60} minutes · ${t.perMinute} reps each minute</span>`;
+    if (el < t.time) return `<span class="emom">Minute <b>${Math.floor(el / 60) + 1}</b> of ${t.time / 60} · ${t.perMinute} reps</span>`;
+  }
+  if (!A.run) return `<span class="muted">${cfg.timer === 'leadin' ? '3 second lead-in' : 'Ready'}</span>`;
+  if (el < 0) return '<span class="acc-txt">Get ready</span>';
+  return el >= t.time ? '<span class="ot-txt">Overtime</span>' : '<span class="muted">Remaining</span>';
+}
+
+// Fires once per whole second while running: lead-in counts, EMOM minute beeps, metronome ticks.
+function onSecond(sec) {
+  const cfg = cfgOf(cur()), t = cur().target;
+  if (sec < 0) { cue.count(); haptic(20); return; }
+  if (cfg.timer === 'leadin' && sec === 0) { cue.go(); haptic(60); return; }
+  if (cfg.timer === 'emom' && sec % 60 === 0 && sec < t.time) { cue.go(); haptic(60); return; }
+  if (cfg.timer === 'countdown-metronome' && sec < t.time) cue.tick();
+  if (cfg.timer === 'countdown-metronome' && sec > t.time) cue.tick();
 }
 
 function tick() {
@@ -141,16 +159,21 @@ function tick() {
   const txt = clockText();
   if (clock.textContent !== txt) clock.textContent = txt;
   clock.classList.toggle('hidden-time', cfg.timer === 'stopwatch' && !!A.run && !A.showTime);
-  const over = !!A.run && cfg.timer !== 'stopwatch' && el >= t.time;
+  clock.classList.toggle('leadin', !!A.run && el < 0);
+  const over = !!A.run && timed(cfg) && el >= t.time;
   document.querySelector('.wk')?.classList.toggle('overtime', over);
   document.querySelector('.wk')?.classList.toggle('running', !!A.run);
   const sub = document.getElementById('clocksub'), st = subText();
   if (sub && sub._s !== st) { sub.innerHTML = st; sub._s = st; }
   let frac = 0;
   if (cfg.timer === 'stopwatch') { const g = repGoal(t); frac = A.run && g ? Math.min(A.run.reps.length / g, 1) : 0; }
-  else frac = A.run ? Math.min(el / t.time, 1) : 0;
+  else if (A.run && el > 0) frac = over ? 1 : cfg.timer === 'emom' ? (el % 60) / 60 : el / t.time;
   const arc = document.getElementById('arc');
   if (arc) arc.style.strokeDashoffset = C * (1 - frac);
+  if (A.run && timed(cfg)) {
+    const sec = Math.floor(el);
+    if (A.run.lastSec !== sec) { const first = A.run.lastSec == null; A.run.lastSec = sec; if (!(first && sec > 0)) onSecond(sec); }
+  }
   if (over && !A.run.beeped) { A.run.beeped = true; persist(); cue.zero(); haptic([80, 60, 80]); }
 }
 
@@ -170,9 +193,9 @@ function bindHold(root) {
 
 function commitStop(stopAt) {
   const ex = cur(), cfg = cfgOf(ex), t = ex.target;
-  const el = (stopAt - A.run.start) / 1000;
+  const el = Math.max(0, (stopAt - A.run.start) / 1000);
   let time = el, overtime = 0;
-  if (cfg.timer !== 'stopwatch' && el >= t.time) {
+  if (timed(cfg) && el >= t.time) {
     if (el <= t.time + (cfg.grace ?? 10)) time = t.time;
     else overtime = el - t.time;
   }
@@ -192,7 +215,7 @@ function advance() {
 const actions = {
   start: () => {
     unlockAudio();
-    A.run = { start: Date.now(), reps: [], beeped: false };
+    A.run = { start: Date.now() + (cfgOf(cur()).timer === 'leadin' ? 3000 : 0), reps: [], beeped: false, lastSec: null };
     persist(); haptic(25); renderWorkout();
   },
   log: () => {
@@ -239,22 +262,27 @@ function adjustSheet() {
   const ex = cur(), cfg = cfgOf(ex), t = ex.target;
   const minSets = Math.max(1, Math.ceil((ex.sets.length + (A.run ? 1 : 0)) / (cfg.sides ? cfg.sides.length : 1)));
   const rows = [];
-  if (t.time && cfg.timer !== 'stopwatch') rows.push(['time', 'Time', fmt(t.time)]);
+  if (cfg.timer === 'emom') rows.push(['min', 'Minutes'], ['pm', 'Reps per minute']);
+  else if (t.time && cfg.timer !== 'stopwatch') rows.push(['time', cfg.timer === 'leadin' ? 'Target' : 'Time', fmt(t.time)]);
+  if (t.holdSec) rows.push(['hold', 'Hold seconds']);
   if (t.reps) rows.push(['reps', 'Reps', t.reps]);
   if (t.repRange) rows.push(['range', 'Rep target', t.repRange[0] === t.repRange[1] ? t.repRange[0] : `${t.repRange[0]} to ${t.repRange[1]}`]);
-  rows.push(['sets', cfg.sides ? 'Sets per side' : 'Sets', t.sets]);
-  const step = k => k === 'time' ? (t.timeRange ? 60 : t.time > 120 ? 30 : 5) : 1;
-  const render = () => `<h3>Adjust ${esc(cfg.name)}</h3><p class="muted">This workout only. Tap the time to type it.</p>
+  if (cfg.timer !== 'emom') rows.push(['sets', cfg.sides ? 'Sets per side' : 'Sets', t.sets]);
+  const step = k => k === 'time' ? (t.timeRange ? 60 : t.time > 120 ? 30 : t.time > 20 ? 5 : 1) : 1;
+  const render = () => `<h3>Adjust ${esc(cfg.name)}</h3><p class="muted">This workout only.${rows.some(r => r[0] === 'time') ? ' Tap the time to type it.' : ''}${t.repRange ? ' Tap + or − on the rep target to set one number.' : ''}</p>
     ${rows.map(([k, l]) => `<div class="adj"><span>${l}</span><div class="stepper">
       <button class="step" data-a="s" data-v="${k}:-1">−</button>${k === 'time' ? `<input id="v-time" class="tval tnum" inputmode="numeric" value="${val(k)}">` : `<b class="tnum" id="v-${k}">${val(k)}</b>`}
       <button class="step" data-a="s" data-v="${k}:1">+</button></div></div>`).join('')}
     <button class="btn primary" data-a="__close">Done</button>`;
-  const val = k => k === 'time' ? fmt(t.time) : k === 'reps' ? t.reps : k === 'sets' ? t.sets
+  const val = k => k === 'min' ? t.time / 60 : k === 'pm' ? t.perMinute : k === 'hold' ? t.holdSec + 's' : k === 'time' ? fmt(t.time) : k === 'reps' ? t.reps : k === 'sets' ? t.sets
     : (t.repRange[0] === t.repRange[1] ? t.repRange[0] : `${t.repRange[0]} to ${t.repRange[1]}`);
   sheet(render(), { s: v => {
     const [k, d] = v.split(':'), dir = +d;
     if (k === 'time') { let n = t.time + dir * step('time'); if (t.timeRange) n = Math.min(t.timeRange[1], Math.max(t.timeRange[0], n)); t.time = Math.max(5, n); }
     if (k === 'reps') t.reps = Math.max(1, t.reps + dir);
+    if (k === 'min') t.time = Math.max(60, t.time + dir * 60);
+    if (k === 'pm') t.perMinute = Math.max(1, t.perMinute + dir);
+    if (k === 'hold') t.holdSec = Math.max(1, t.holdSec + dir);
     if (k === 'sets') t.sets = Math.max(minSets, t.sets + dir);
     if (k === 'range') { const x = Math.max(1, t.repRange[0] === t.repRange[1] ? t.repRange[0] + dir : (dir > 0 ? t.repRange[1] : t.repRange[0])); t.repRange = [x, x]; }
     const el = document.getElementById('v-' + k); if (el.tagName === 'INPUT') el.value = val(k); else el.textContent = val(k);

@@ -190,3 +190,6 @@ input[type=date] { color-scheme: dark; }
 .chip.edit { display: inline-flex; align-items: center; gap: 7px; }
 .chip.edit svg { width: 14px; height: 14px; color: var(--t3); }
 .tval { width: 110px; text-align: center; font-size: 20px; font-weight: 700; padding: 10px 6px; }
+.acc-txt { color: var(--acc); font-weight: 600; }
+.emom { color: var(--t2); letter-spacing: .08em; } .emom b { color: var(--t1); }
+.clock.leadin { color: var(--acc); }

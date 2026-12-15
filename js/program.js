@@ -61,7 +61,7 @@ export const PROGRAM = {
 };
 
 // Phases enabled in this build.
-export const ENABLED_PHASES = [1];
+export const ENABLED_PHASES = [1, 2];
 export const DEFAULT_WEIGHT = 80;
 export const HOLD_TO_STOP_MS = 600;
 export const LONG_BREAK_DAYS = 14;
