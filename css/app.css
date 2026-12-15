@@ -187,3 +187,6 @@ input[type=date] { color-scheme: dark; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 @media (max-height: 700px) { .clock { font-size: 56px; } .reps { font-size: 64px; } .wk-head { margin-top: 14px; } .ring-wrap { width: min(64vw, 230px); } }
 .topbar > div { display: flex; gap: 4px; }
+.chip.edit { display: inline-flex; align-items: center; gap: 7px; }
+.chip.edit svg { width: 14px; height: 14px; color: var(--t3); }
+.tval { width: 110px; text-align: center; font-size: 20px; font-weight: 700; padding: 10px 6px; }

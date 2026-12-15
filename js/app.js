@@ -2,6 +2,7 @@ import { S, db, loadSettings, saveSettings } from './db.js';
 import { show, sheet, closeSheet, confirmSheet, initUI, icon, toast } from './ui.js';
 import { PROGRAM, ENABLED_PHASES, LONG_BREAK_DAYS } from './program.js';
 import { esc, uid, today, dayNum, niceDate, fmt, findCfg, currentWeek, weekStatus, autoDeloadOff, regularWeeks, buildTarget, targetText } from './logic.js';
+import { cue, unlockAudio } from './audio.js';
 import { startWorkout, resumeActive, setHome } from './workout.js';
 import { historyScreen } from './history.js';
 
@@ -118,6 +119,9 @@ export function settings() {
       return `<div class="set-row"><div><b>${esc(c.name)}</b><small>Phase ${p} · Session ${s} · ${esc(targetText(c, t))}${r ? '' : ' (standard)'}</small></div>
         <button class="btn small secondary" data-a="reset" data-v="${c.id}" ${r ? '' : 'disabled'}>Reset</button></div>`;
     }).join('')}</div>
+    <p class="eyebrow mt">Sound</p>
+    <button class="btn secondary" data-a="testSound">Test timer alarm</button>
+    <p class="muted small">Uses your phone's media volume. Turn it up before training.</p>
     <p class="eyebrow mt">Google Sheets backup</p>
     <label class="field"><span>Apps Script URL</span><input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.sheetUrl)}"></label>
     <div class="row-2"><button class="btn secondary" data-a="saveUrl">Save</button><button class="btn secondary" data-a="test">Test connection</button></div>
@@ -127,6 +131,7 @@ export function settings() {
     reset: async id => { delete S.defaults[id]; await saveSettings(); toast('Reset to program standard'); settings(); },
     saveUrl: async () => { S.sheetUrl = document.getElementById('url').value.trim(); await saveSettings(); toast('Saved'); },
     test: () => toast('Sync arrives in build 3'),
+    testSound: () => { unlockAudio(); cue.zero(); },
   });
 }
 

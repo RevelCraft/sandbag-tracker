@@ -2,7 +2,7 @@ import { S, db, saveSettings } from './db.js';
 import { show, sheet, closeSheet, confirmSheet, icon, toast } from './ui.js';
 import { cue, unlockAudio, haptic } from './audio.js';
 import { HOLD_TO_STOP_MS } from './program.js';
-import { fmt, esc, uid, today, findCfg, sessionCfg, buildTarget, targetText, totalSets, sideFor, rememberFrom } from './logic.js';
+import { fmt, parseTime, esc, uid, today, findCfg, sessionCfg, buildTarget, targetText, totalSets, sideFor, rememberFrom } from './logic.js';
 
 let A = null;          // active workout
 let tickH = null;
@@ -81,8 +81,8 @@ function renderWorkout(dir) {
     <div class="wk-head">
       <h1 class="ex-name">${esc(cfg.name)}</h1>
       <div class="chips">
-        <button class="chip" data-a="adjust">${esc(targetText(cfg, t))}</button>
-        <button class="chip" data-a="weight">${ex.weight} lb</button>
+        <button class="chip edit" data-a="adjust">${esc(targetText(cfg, t))}${icon.pencil}</button>
+        <button class="chip edit" data-a="weight">${ex.weight} lb${icon.pencil}</button>
         ${n > 1 ? `<span class="chip ghost">Set ${Math.min(setI + 1, n)} of ${n}${side ? ' · ' + side : ''}</span>` : ''}
       </div>
     </div>
@@ -244,9 +244,9 @@ function adjustSheet() {
   if (t.repRange) rows.push(['range', 'Rep target', t.repRange[0] === t.repRange[1] ? t.repRange[0] : `${t.repRange[0]} to ${t.repRange[1]}`]);
   rows.push(['sets', cfg.sides ? 'Sets per side' : 'Sets', t.sets]);
   const step = k => k === 'time' ? (t.timeRange ? 60 : t.time > 120 ? 30 : 5) : 1;
-  const render = () => `<h3>Adjust ${esc(cfg.name)}</h3><p class="muted">This workout only.</p>
+  const render = () => `<h3>Adjust ${esc(cfg.name)}</h3><p class="muted">This workout only. Tap the time to type it.</p>
     ${rows.map(([k, l]) => `<div class="adj"><span>${l}</span><div class="stepper">
-      <button class="step" data-a="s" data-v="${k}:-1">−</button><b class="tnum" id="v-${k}">${val(k)}</b>
+      <button class="step" data-a="s" data-v="${k}:-1">−</button>${k === 'time' ? `<input id="v-time" class="tval tnum" inputmode="numeric" value="${val(k)}">` : `<b class="tnum" id="v-${k}">${val(k)}</b>`}
       <button class="step" data-a="s" data-v="${k}:1">+</button></div></div>`).join('')}
     <button class="btn primary" data-a="__close">Done</button>`;
   const val = k => k === 'time' ? fmt(t.time) : k === 'reps' ? t.reps : k === 'sets' ? t.sets
@@ -257,9 +257,17 @@ function adjustSheet() {
     if (k === 'reps') t.reps = Math.max(1, t.reps + dir);
     if (k === 'sets') t.sets = Math.max(minSets, t.sets + dir);
     if (k === 'range') { const x = Math.max(1, t.repRange[0] === t.repRange[1] ? t.repRange[0] + dir : (dir > 0 ? t.repRange[1] : t.repRange[0])); t.repRange = [x, x]; }
-    document.getElementById('v-' + k).textContent = val(k);
+    const el = document.getElementById('v-' + k); if (el.tagName === 'INPUT') el.value = val(k); else el.textContent = val(k);
     persist(); renderWorkoutQuiet();
-  } });
+  } }, panel => {
+    const ti = panel.querySelector('#v-time');
+    if (ti) ti.addEventListener('change', () => {
+      let n = parseTime(ti.value.includes(':') ? ti.value : '0:' + ti.value);
+      if (n == null || n < 5) n = 5;
+      if (t.timeRange) n = Math.min(t.timeRange[1], Math.max(t.timeRange[0], n));
+      t.time = n; ti.value = fmt(n); persist(); renderWorkoutQuiet();
+    });
+  });
 }
 
 // ---------- finish + summary ----------
