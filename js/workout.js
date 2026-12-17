@@ -171,6 +171,9 @@ function tick() {
   let frac = 0;
   if (cfg.timer === 'stopwatch') { const g = repGoal(t); frac = A.run && g ? Math.min(A.run.reps.length / g, 1) : 0; }
   else if (A.run && el > 0) frac = over ? 1 : cfg.timer === 'emom' ? (el % 60) / 60 : el / t.time;
+  const goal = repGoal(t), overReps = !!A.run && goal > 0 && A.run.reps.length > goal;
+  document.querySelector('.ring-btn')?.classList.toggle('over-reps', overReps);
+  if (cfg.timer === 'stopwatch') document.querySelector('.wk')?.classList.toggle('overtime', overReps);
   const arc = document.getElementById('arc');
   if (arc) arc.style.strokeDashoffset = C * (1 - frac);
   if (A.run && timed(cfg)) {
