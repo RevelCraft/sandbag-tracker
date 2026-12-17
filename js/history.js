@@ -60,20 +60,31 @@ function detail(w) {
   });
 }
 
+const exFilter = {};   // remembered session filter per exercise
 function exerciseView(name, all) {
-  const rows = [];
+  const every = [];
   for (const w of all) for (const e of w.exercises) if (exName(e) === name && !e.skipped)
-    rows.push({ w, e, reps: e.sets.reduce((a, s) => a + (s.reps || 0), 0), time: e.sets.reduce((a, s) => a + (s.time || 0), 0) });
+    every.push({ w, e, key: `${w.phase}-${w.session}`, reps: e.sets.reduce((a, s) => a + (s.reps || 0), 0), time: e.sets.some(s => s.time != null) ? e.sets.reduce((a, s) => a + (s.time || 0), 0) : null });
+  const keys = [...new Set(every.map(r => r.key))].sort();
+  // Default: the session of your most recent entry, so you compare like with like.
+  if (!exFilter[name] || (exFilter[name] !== 'all' && !keys.includes(exFilter[name]))) exFilter[name] = keys.length > 1 ? every[0].key : 'all';
+  const f = exFilter[name];
+  const rows = f === 'all' ? every : every.filter(r => r.key === f);
   const maxR = Math.max(1, ...rows.map(r => r.reps));
+  const label = k => { const [p, s] = k.split('-'); return `P${p} · S${s}`; };
+  const fmtNote = f === 'all' ? '' : esc(rows[0]?.e.targetText || '');
   show(`<div class="page">
     <div class="topbar"><button class="icon-btn" data-a="back">${icon.back}</button><span class="brand">${esc(name)}</span><span style="width:44px"></span></div>
+    ${keys.length > 1 ? `<div class="filter">${keys.map(k => `<button class="fchip ${k === f ? 'on' : ''}" data-a="f" data-v="${k}">${label(k)}</button>`).join('')}
+      <button class="fchip ${f === 'all' ? 'on' : ''}" data-a="f" data-v="all">All</button></div>` : ''}
+    ${fmtNote ? `<p class="muted small fnote">Format: ${fmtNote}</p>` : f === 'all' && keys.length > 1 ? '<p class="muted small fnote">Mixed formats. Reps and time are not comparable across sessions.</p>' : ''}
     <div class="table">
       <div class="tr th"><span>Date</span><span>Weight</span><span>Reps</span><span>Time</span></div>
-      ${rows.map(r => `<div class="tr tnum"><span>${r.w.date.slice(5).replace('-', '/')}${r.w.deload ? ' <i class="dot"></i>' : ''}</span><span>${r.e.weight ?? ''}</span>
-        <span><i class="bar" style="width:${Math.round(r.reps / maxR * 40)}px"></i>${r.reps}</span><span>${fmt(r.time)}</span></div>`).join('')}
+      ${rows.map(r => `<div class="tr tnum"><span>${r.w.date.slice(5).replace('-', '/')}${r.w.deload ? ' <i class="dot"></i>' : ''}${f === 'all' && keys.length > 1 ? `<small class="muted"> ${label(r.key)}</small>` : ''}</span><span>${r.e.weight ?? ''}</span>
+        <span><i class="bar" style="width:${Math.round(r.reps / maxR * 40)}px"></i>${r.reps}</span><span>${r.time == null ? '<span class="muted">n/a</span>' : fmt(r.time)}</span></div>`).join('')}
     </div>
     <p class="muted small mt"><i class="dot"></i> Deload workout. Reps and time are totals across sets.</p>
-  </div>`, { back: () => { tab = 'ex'; historyScreen(); } });
+  </div>`, { back: () => { tab = 'ex'; historyScreen(); }, f: v => { exFilter[name] = v; exerciseView(name, all); } }, null, true);
 }
 
 function exportCsv(all) {

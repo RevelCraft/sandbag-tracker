@@ -206,3 +206,8 @@ input[type=date] { color-scheme: dark; }
 .sync { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--t3); }
 .sync.synced { background: var(--go); } .sync.error { background: var(--warn); }
 .tag.warn { background: rgba(255,214,10,.14); color: var(--warn); }
+.filter { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.fchip { height: 36px; padding: 0 14px; border-radius: 99px; background: var(--s1); border: 1px solid var(--line2); color: var(--t2); font-size: 14px; font-weight: 600; }
+.fchip.on { background: var(--pri); border-color: var(--pri); color: #fff; }
+.fnote { margin-bottom: 10px; }
+.tr small { display: block; font-size: 11px; }
