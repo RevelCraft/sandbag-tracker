@@ -203,3 +203,6 @@ input[type=date] { color-scheme: dark; }
 .wk.running .clock.leadin { color: var(--pri); }
 .hold { background: var(--stop); border-color: var(--stop); color: #fff; }
 .hold .fill { background: rgba(0,0,0,.35); }
+.sync { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--t3); }
+.sync.synced { background: var(--go); } .sync.error { background: var(--warn); }
+.tag.warn { background: rgba(255,214,10,.14); color: var(--warn); }

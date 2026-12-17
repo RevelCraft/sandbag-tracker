@@ -4,9 +4,13 @@ import { PROGRAM } from './program.js';
 import { esc, uid, today, niceDate, fmt, parseTime, findCfg, buildTarget, targetText, totalSets, sideFor, rememberFrom, COLS, rowsFor } from './logic.js';
 import { exList } from './workout.js';
 import { home } from './app.js';
+import { onSyncChange } from './sync.js';
 
+const syncLabel = w => !S.sheetUrl ? 'Sync not set up' : w.sync === 'synced' ? 'Synced' : w.sync === 'error' ? 'Sync failed, retrying' : 'Sync pending';
+const syncDot = w => S.sheetUrl ? `<i class="sync ${w.sync}" title="${syncLabel(w)}"></i>` : '';
 const sortW = ws => ws.sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt || 0) - (a.startedAt || 0));
 let tab = 'workouts';
+onSyncChange(() => { if (document.querySelector('.hist-row') && !document.querySelector('.field')) historyScreen(); });
 
 export async function historyScreen() {
   const all = sortW(await db.all());
@@ -17,7 +21,7 @@ export async function historyScreen() {
     <div class="seg"><button class="${tab === 'workouts' ? 'on' : ''}" data-a="tab" data-v="workouts">Workouts</button><button class="${tab === 'ex' ? 'on' : ''}" data-a="tab" data-v="ex">Exercises</button></div>
     ${tab === 'workouts' ? (all.length ? `<div class="list">${all.map(w => `<button class="hist-row" data-a="open" data-v="${w.id}">
         <div><b>Phase ${w.phase} · Session ${w.session}</b><small>${niceDate(w.date)}</small></div>
-        <div class="hist-side">${tags(w)}<span class="muted tnum">${w.durationSec ? fmt(w.durationSec) : ''}</span></div></button>`).join('')}</div>`
+        <div class="hist-side">${tags(w)}${syncDot(w)}<span class="muted tnum">${w.durationSec ? fmt(w.durationSec) : ''}</span></div></button>`).join('')}</div>`
       : '<p class="muted center mt">No workouts yet.</p>')
     : (names.length ? `<div class="list">${names.map(n => `<button class="hist-row" data-a="ex" data-v="${esc(n)}"><b>${esc(n)}</b><span class="muted">›</span></button>`).join('')}</div>` : '<p class="muted center mt">No exercises logged yet.</p>')}
     <div class="foot-space"></div>
@@ -39,7 +43,7 @@ function detail(w) {
       <p class="eyebrow">${niceDate(w.date)}</p>
       <h1 class="hero sm">Phase ${w.phase} · Session ${w.session}</h1>
       <div class="chips">${w.status === 'skipped' ? '<span class="tag">Skipped</span>' : ''}${w.deload ? '<span class="tag acc">Deload</span>' : ''}${w.manual ? '<span class="tag">Manual</span>' : ''}
-        ${w.durationSec ? `<span class="tag">${fmt(w.durationSec)} total</span>` : ''}<span class="tag">Sync: ${w.sync === 'synced' ? 'Synced' : 'Pending'}</span></div>
+        ${w.durationSec ? `<span class="tag">${fmt(w.durationSec)} total</span>` : ''}<span class="tag ${w.sync === 'error' ? 'warn' : ''}">${syncLabel(w)}</span></div>
     </div>
     ${w.status === 'skipped' ? `<p class="muted">${w.reason ? 'Reason: ' + esc(w.reason) : 'No reason given.'}</p>` : exList(w)}
     ${w.notes ? `<p class="eyebrow mt">Notes</p><p>${esc(w.notes)}</p>` : ''}

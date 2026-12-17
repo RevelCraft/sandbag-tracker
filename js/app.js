@@ -5,6 +5,7 @@ import { esc, uid, today, dayNum, niceDate, fmt, findCfg, currentWeek, weekStatu
 import { cue, unlockAudio } from './audio.js';
 import { startWorkout, resumeActive, setHome } from './workout.js';
 import { historyScreen } from './history.js';
+import { startSync, syncAll, testConnection } from './sync.js';
 
 export async function home() {
   const all = await db.all();
@@ -125,12 +126,28 @@ export function settings() {
     <p class="eyebrow mt">Google Sheets backup</p>
     <label class="field"><span>Apps Script URL</span><input id="url" type="url" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(S.sheetUrl)}"></label>
     <div class="row-2"><button class="btn secondary" data-a="saveUrl">Save</button><button class="btn secondary" data-a="test">Test connection</button></div>
-    <p class="muted small">Sync arrives in build 3. Until then, use CSV export in History.</p>
+    <p class="muted small" id="syncmsg">${S.sheetUrl ? 'Workouts sync automatically. Offline workouts wait and retry.' : 'Not set up. Workouts stay on this phone until you add the URL.'}</p>
+    <button class="btn ghost" data-a="copyCode">Copy Apps Script code</button>
+    <div class="foot-space"></div>
   </div>`, {
     back: () => home(),
     reset: async id => { delete S.defaults[id]; await saveSettings(); toast('Reset to program standard'); settings(); },
-    saveUrl: async () => { S.sheetUrl = document.getElementById('url').value.trim(); await saveSettings(); toast('Saved'); },
-    test: () => toast('Sync arrives in build 3'),
+    saveUrl: async () => {
+      const u = document.getElementById('url').value.trim();
+      if (u && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(u)) return toast('URL should start with https://script.google.com and end with /exec');
+      S.sheetUrl = u; await saveSettings(); toast('Saved'); syncAll();
+    },
+    test: async () => {
+      const u = document.getElementById('url').value.trim(), m = document.getElementById('syncmsg');
+      if (!u) return toast('Paste the URL first');
+      m.textContent = 'Testing...';
+      try { const j = await testConnection(u); m.textContent = `Connected to "${j.sheet}". ${j.rows} rows in the sheet.`; }
+      catch { m.textContent = 'Could not connect. Check the URL, and that the deployment is set to "Anyone".'; }
+    },
+    copyCode: async () => {
+      try { const code = await (await fetch('apps-script/Code.gs')).text(); await navigator.clipboard.writeText(code); toast('Code copied'); }
+      catch { toast('Copy failed. Open apps-script/Code.gs on GitHub instead.'); }
+    },
     testSound: () => { unlockAudio(); cue.zero(); },
   });
 }
@@ -140,6 +157,7 @@ async function boot() {
   initUI();
   setHome(home);
   await loadSettings();
+  startSync();
   if (!resumeActive()) home();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

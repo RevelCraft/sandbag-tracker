@@ -22,9 +22,11 @@ async function tx(store, mode, fn) {
   });
 }
 export const db = {
+  onChange: null,   // set by sync.js; fires on every user save or delete
   all: () => tx('workouts', 'readonly', s => s.getAll()),
-  put: w => tx('workouts', 'readwrite', s => s.put(w)),
-  del: id => tx('workouts', 'readwrite', s => s.delete(id)),
+  put: async w => { w.sync = 'pending'; const r = await tx('workouts', 'readwrite', s => s.put(w)); db.onChange?.('put', w.id); return r; },
+  putQuiet: w => tx('workouts', 'readwrite', s => s.put(w)),
+  del: async id => { const r = await tx('workouts', 'readwrite', s => s.delete(id)); db.onChange?.('del', id); return r; },
   get: k => tx('kv', 'readonly', s => s.get(k)),
   set: (k, v) => tx('kv', 'readwrite', s => s.put(v, k)),
 };
