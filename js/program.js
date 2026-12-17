@@ -32,7 +32,7 @@ export const PROGRAM = {
     2: { label: 'Rep targets', exercises: [
       { id: 'p1s2-rows', name: 'Rows', timer: 'stopwatch', reps: 15 },
       { id: 'p1s2-gts', name: 'Ground to Stand', timer: 'stopwatch', reps: 15 },
-      { id: 'p1s2-bsq', name: 'Sandbag Box Squats', timer: 'stopwatch', reps: 30 },
+      { id: 'p1s2-bsq', name: 'Box Squats', timer: 'stopwatch', reps: 30 },
       { id: 'p1s2-bhc', name: 'Bear Hug Carries', timer: 'stopwatch', sets: 2, intensity: 8 },
     ]},
     3: { label: 'Long carry', exercises: [
@@ -53,8 +53,8 @@ export const PROGRAM = {
       { id: 'p2-gts', name: 'Ground to Stand', timer: 'stopwatch', repRange: [5, 10] },
       { id: 'p2-php', name: 'Power High Pulls', timer: 'stopwatch', repRange: [5, 10] },
       { id: 'p2s2-shc', name: 'Shoulder Carries', timer: 'leadin', time: 10, sets: 3, sides: ['R', 'L'], grace: 2, countTicks: 4, tapToFinish: true, deload: { sets: 2, keepTime: true } },
-      { id: 'p2s2-emom', name: 'EMOM Box Squats', timer: 'emom', time: 360, perMinute: 4, remember: ['time', 'perMinute'] },
-      { id: 'p2s2-srows', name: 'Static Rows', timer: 'stopwatch', reps: 15 },
+      { id: 'p2s2-emom', name: 'Box Squats', timer: 'emom', time: 360, perMinute: 4, remember: ['time', 'perMinute'] },
+      { id: 'p2s2-srows', name: 'Rows', timer: 'stopwatch', reps: 15 },
     ]},
     3: { label: 'Holds', exercises: [
       { id: 'p2s3-bsh', name: 'Box Squat Holds', timer: 'countdown-metronome', time: 600, timeRange: [600, 1200], holdSec: 3, grace: 10, remember: ['time', 'holdSec'] },

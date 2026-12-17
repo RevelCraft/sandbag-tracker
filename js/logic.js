@@ -52,7 +52,7 @@ export function buildTarget(cfg, deload, useRemembered = true) {
 }
 export function targetText(cfg, t) {
   const parts = [];
-  if (cfg.timer === 'emom') parts.push(`${t.time / 60} min`, `${t.perMinute}/min`);
+  if (cfg.timer === 'emom') parts.push(`EMOM ${t.time / 60} min`, `${t.perMinute}/min`);
   else if (t.time && cfg.timer !== 'stopwatch') parts.push(fmt(t.time) + (cfg.amrap ? ' AMRAP' : ''));
   if (t.reps) parts.push(`${t.reps} reps`);
   else if (t.repRange) parts.push(t.repRange[0] === t.repRange[1] ? `${t.repRange[0]} reps` : `${t.repRange[0]} to ${t.repRange[1]} reps`);
