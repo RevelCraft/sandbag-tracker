@@ -8,6 +8,7 @@ import { onSyncChange } from './sync.js';
 
 const syncLabel = w => !S.sheetUrl ? 'Sync not set up' : w.sync === 'synced' ? 'Synced' : w.sync === 'error' ? 'Sync failed, retrying' : 'Sync pending';
 const syncDot = w => S.sheetUrl ? `<i class="sync ${w.sync}" title="${syncLabel(w)}"></i>` : '';
+const exName = e => findCfg(e.exId)?.name || e.name;   // current config name, so renames merge history
 const sortW = ws => ws.sort((a, b) => b.date.localeCompare(a.date) || (b.startedAt || 0) - (a.startedAt || 0));
 let tab = 'workouts';
 onSyncChange(() => { if (document.querySelector('.hist-row') && !document.querySelector('.field')) historyScreen(); });
@@ -15,7 +16,7 @@ onSyncChange(() => { if (document.querySelector('.hist-row') && !document.queryS
 export async function historyScreen() {
   const all = sortW(await db.all());
   const tags = w => [w.status === 'skipped' && '<span class="tag">Skipped</span>', w.deload && '<span class="tag acc">Deload</span>', w.manual && '<span class="tag">Manual</span>'].filter(Boolean).join('');
-  const names = [...new Map(all.flatMap(w => w.exercises.filter(e => !e.skipped).map(e => [e.name, e.name]))).keys()].sort();
+  const names = [...new Set(all.flatMap(w => w.exercises.filter(e => !e.skipped).map(exName)))].sort();
   show(`<div class="page">
     <div class="topbar"><button class="icon-btn" data-a="back">${icon.back}</button><span class="brand">History</span><button class="icon-btn" data-a="add" aria-label="Add past workout">${icon.plus}</button></div>
     <div class="seg"><button class="${tab === 'workouts' ? 'on' : ''}" data-a="tab" data-v="workouts">Workouts</button><button class="${tab === 'ex' ? 'on' : ''}" data-a="tab" data-v="ex">Exercises</button></div>
@@ -61,7 +62,7 @@ function detail(w) {
 
 function exerciseView(name, all) {
   const rows = [];
-  for (const w of all) for (const e of w.exercises) if (e.name === name && !e.skipped)
+  for (const w of all) for (const e of w.exercises) if (exName(e) === name && !e.skipped)
     rows.push({ w, e, reps: e.sets.reduce((a, s) => a + (s.reps || 0), 0), time: e.sets.reduce((a, s) => a + (s.time || 0), 0) });
   const maxR = Math.max(1, ...rows.map(r => r.reps));
   show(`<div class="page">

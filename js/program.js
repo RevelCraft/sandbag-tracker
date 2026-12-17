@@ -24,7 +24,7 @@
 export const PROGRAM = {
   1: {
     1: { label: 'AMRAP', exercises: [
-      { id: 'p1s1-rows', name: 'Sandbag Rows', timer: 'countdown', time: 300, amrap: true, grace: 10 },
+      { id: 'p1s1-rows', name: 'Rows', timer: 'countdown', time: 300, amrap: true, grace: 10 },
       { id: 'p1s1-lts', name: 'Lap to Stand', timer: 'countdown', time: 300, amrap: true, grace: 10 },
       { id: 'p1s1-gts', name: 'Ground to Stand', timer: 'countdown', time: 600, amrap: true, grace: 10 },
       { id: 'p1s1-php', name: 'Power High Pulls', timer: 'countdown', time: 300, amrap: true, grace: 10 },
