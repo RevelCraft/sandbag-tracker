@@ -1,7 +1,7 @@
 import { S, db, loadSettings, saveSettings } from './db.js';
 import { show, sheet, closeSheet, confirmSheet, initUI, icon, toast } from './ui.js';
 import { PROGRAM, ENABLED_PHASES, LONG_BREAK_DAYS } from './program.js';
-import { esc, uid, today, dayNum, niceDate, fmt, findCfg, currentWeek, weekStatus, autoDeloadOff, regularWeeks, buildTarget, targetText } from './logic.js';
+import { esc, uid, today, dayNum, niceDate, fmt, findCfg, currentWeek, weekStatus, autoDeloadOff, regularWeeks, dayOfWeek, startNextWeek, weekResolved, buildTarget, targetText } from './logic.js';
 import { cue, unlockAudio } from './audio.js';
 import { startWorkout, resumeActive, setHome } from './workout.js';
 import { historyScreen } from './history.js';
@@ -26,12 +26,15 @@ export async function home() {
   if (st[S.selSession] !== 'todo') { const t = [1, 2, 3].find(n => st[n] === 'todo'); if (t) S.selSession = t; }
   const reg = regularWeeks(all);
   const showBanner = reg >= 3 && !S.deload.on && S.bannerDismissedWeek !== `${S.cycle.start}:${cw}`;
-  const day = dayNum(today()) - dayNum(S.cycle.start) - cw * 7 + 1;
+  const day = dayOfWeek();
+  const weekDone = weekResolved(st);
   const sel = S.selSession;
 
   show(`<div class="page">
     ${topbar()}
-    <div class="cycle-line"><span>Week ${cw + 1} · Day ${day}</span><button class="text-btn small" data-a="newCycle">New cycle</button></div>
+    <div class="cycle-line"><span>Week ${cw + 1} · Day ${day}</span><span>${weekDone ? '' : '<button class="text-btn small" data-a="nextWeek">Next week</button> · '}<button class="text-btn small" data-a="newCycle">New cycle</button></span></div>
+    ${weekDone ? `<div class="banner"><div><b>Week ${cw + 1} complete</b><p>All 3 sessions are done or skipped. Start week ${cw + 2} today. It runs 7 days from today.</p></div>
+</div>` : ''}
     ${showBanner ? `<div class="banner"><div><b>Deload recommended</b><p>${reg} regular weeks done. Turn on deload for this week?</p></div>
       <div class="banner-actions"><button class="btn small primary" data-a="bannerYes">Turn on</button><button class="text-btn small" data-a="bannerNo">Not now</button></div></div>` : ''}
     <div class="seg">${[1, 2].map(p => `<button class="${p === phase ? 'on' : ''}" data-a="phase" data-v="${p}">Phase ${p}</button>`).join('')}</div>
@@ -46,7 +49,9 @@ export async function home() {
     }).join('')}</div>
     <div class="preview">${PROGRAM[phase][sel].exercises.map(c => `<div><span>${esc(c.name)}</span><span class="muted">${esc(targetText(c, buildTarget(c, S.deload.on)))}</span></div>`).join('')}</div>
     <div class="foot-space"></div>
-    <div class="sticky-foot"><button class="btn primary xl" data-a="start">Start Session ${sel}${S.deload.on ? ' · Deload' : ''}</button></div>
+    <div class="sticky-foot">${weekDone
+      ? `<button class="btn primary xl" data-a="nextWeekNow">Start week ${cw + 2}</button>`
+      : `<button class="btn primary xl" data-a="start">Start Session ${sel}${S.deload.on ? ' · Deload' : ''}</button>`}</div>
   </div>`, homeActions);
 }
 
@@ -74,6 +79,11 @@ const homeActions = {
       y: async () => { closeSheet(); S.cycle.phase = v; S.deload = { on: true, week: currentWeek(), cycleStart: S.cycle.start }; await saveSettings(); home(); },
       n: async () => { closeSheet(); S.cycle.phase = v; S.deload = { on: false, week: null, cycleStart: null }; await saveSettings(); home(); },
     });
+  },
+  nextWeekNow: async () => { startNextWeek(); S.selSession = 1; await saveSettings(); toast(`Week ${currentWeek() + 1} started`); home(); },
+  nextWeek: async () => {
+    if (!await confirmSheet({ title: `Start week ${currentWeek() + 2} today?`, body: `Week ${currentWeek() + 1} ends now. Sessions still To do stay unfinished in that week. Your history is kept.`, yes: `Start week ${currentWeek() + 2}` })) return;
+    homeActions.nextWeekNow();
   },
   newCycle: async () => {
     const first = !S.cycle;

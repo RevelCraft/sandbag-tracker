@@ -70,11 +70,31 @@ export function sideFor(cfg, i, startSide) {
 }
 
 // ---------- weeks, cycles, deload ----------
+// Week anchors: [{ date, index }]. Weeks roll every 7 days from the latest anchor.
+// "Start next week" adds an anchor today, so a week can end early.
+const anchors = () => S.cycle.anchors?.length ? S.cycle.anchors : [{ date: S.cycle.start, index: 0 }];
+function anchorFor(iso) {
+  const d = dayNum(iso), list = anchors();
+  if (d < dayNum(list[0].date)) return null;
+  let a = list[0];
+  for (const x of list) if (dayNum(x.date) <= d) a = x;
+  return a;
+}
 export function weekOf(iso) {
   if (!S.cycle) return null;
-  const d = dayNum(iso) - dayNum(S.cycle.start);
-  return d < 0 ? null : Math.floor(d / 7);
+  const a = anchorFor(iso);
+  return a ? a.index + Math.floor((dayNum(iso) - dayNum(a.date)) / 7) : null;
 }
+export function dayOfWeek(iso = today()) {
+  const a = anchorFor(iso);
+  return a ? (dayNum(iso) - dayNum(a.date)) % 7 + 1 : null;
+}
+export function startNextWeek() {
+  const list = [...anchors()], t = today();
+  const next = { date: t, index: currentWeek() + 1 };
+  S.cycle.anchors = [...list.filter(x => x.date !== t), next];
+}
+export const weekResolved = st => Object.values(st).every(v => v !== 'todo');
 export const currentWeek = () => weekOf(today());
 
 // Status of sessions 1..3 for a given week + phase.
