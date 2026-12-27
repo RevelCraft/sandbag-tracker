@@ -169,6 +169,6 @@ async function boot() {
   await loadSettings();
   startSync();
   if (!resumeActive()) home();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 }
 boot();
