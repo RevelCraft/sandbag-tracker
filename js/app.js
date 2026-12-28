@@ -5,6 +5,7 @@ import { esc, uid, today, dayNum, niceDate, fmt, findCfg, currentWeek, weekStatu
 import { cue, unlockAudio } from './audio.js';
 import { startWorkout, resumeActive, setHome } from './workout.js';
 import { historyScreen } from './history.js';
+import { APP_VERSION, APP_DATE } from './version.js';
 import { startSync, syncAll, testConnection } from './sync.js';
 
 export async function home() {
@@ -138,9 +139,17 @@ export function settings() {
     <div class="row-2"><button class="btn secondary" data-a="saveUrl">Save</button><button class="btn secondary" data-a="test">Test connection</button></div>
     <p class="muted small" id="syncmsg">${S.sheetUrl ? 'Workouts sync automatically. Offline workouts wait and retry.' : 'Not set up. Workouts stay on this phone until you add the URL.'}</p>
     <button class="btn ghost" data-a="copyCode">Copy Apps Script code</button>
+    <p class="eyebrow mt">App version</p>
+    <div class="set-row"><div><b>Version ${APP_VERSION}</b><small id="vstat">Checking...</small></div>
+      <button class="btn small secondary" data-a="checkUpdate">Check for update</button></div>
     <div class="foot-space"></div>
   </div>`, {
     back: () => home(),
+    checkUpdate: async () => {
+      const el = document.getElementById('vstat'); el.textContent = 'Checking...';
+      try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {}
+      setTimeout(versionStatus, 1500);
+    },
     reset: async id => { delete S.defaults[id]; await saveSettings(); toast('Reset to program standard'); settings(); },
     saveUrl: async () => {
       const u = document.getElementById('url').value.trim();
@@ -159,7 +168,18 @@ export function settings() {
       catch { toast('Copy failed. Open apps-script/Code.gs on GitHub instead.'); }
     },
     testSound: () => { unlockAudio(); cue.zero(); },
-  });
+  }, () => versionStatus());
+}
+
+async function versionStatus() {
+  const el = document.getElementById('vstat'); if (!el) return;
+  const want = `sandbag-v${APP_VERSION}`;
+  let keys = []; try { keys = await caches.keys(); } catch {}
+  const reg = await navigator.serviceWorker?.getRegistration().catch(() => null);
+  const newer = keys.some(k => k.startsWith('sandbag-v') && +k.slice(9) > APP_VERSION) || !!reg?.waiting || !!reg?.installing;
+  el.textContent = newer ? 'Update downloaded. Close the app fully and reopen it.'
+    : keys.includes(want) ? `Up to date. Released ${APP_DATE}. Works offline.`
+    : 'Offline copy not saved yet. Reopen the app while online.';
 }
 
 // ---------- boot ----------
