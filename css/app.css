@@ -199,7 +199,8 @@ input[type=date] { color-scheme: dark; }
 /* ---------- traffic-light states ---------- */
 .wk.running .clock, .wk.running .reps { color: var(--go); }
 .wk.overtime .clock, .wk.overtime .reps { color: var(--warn); }
-.wk.running .ring-btn.over-reps .reps { color: var(--warn); }
+.wk.under-goal { --live: var(--warn); }
+.wk.running.under-goal .reps { color: var(--warn); }
 .wk.running .clock.leadin { color: var(--pri); }
 .hold { background: var(--stop); border-color: var(--stop); color: #fff; }
 .hold .fill { background: rgba(0,0,0,.35); }
