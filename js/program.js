@@ -9,6 +9,7 @@
 //   timeRange  [min, max] seconds, when you choose the duration
 //   reps       rep target          repRange  [lo, hi] rep range
 //   sets       number of sets (default 1)
+//   unit       what one tap counts, if not reps (e.g. 'carries')
 //   sides      ['R','L'] = alternate sides each set; sets = sets PER SIDE
 //   intensity  target intensity out of 10 (display only)
 //   amrap      true = show "AMRAP"
@@ -33,10 +34,10 @@ export const PROGRAM = {
       { id: 'p1s2-rows', name: 'Rows', timer: 'stopwatch', reps: 15 },
       { id: 'p1s2-gts', name: 'Ground to Stand', timer: 'stopwatch', reps: 15 },
       { id: 'p1s2-bsq', name: 'Box Squats', timer: 'stopwatch', reps: 30 },
-      { id: 'p1s2-bhc', name: 'Bear Hug Carries', timer: 'stopwatch', sets: 2, intensity: 8 },
+      { id: 'p1s2-bhc', name: 'Bear Hug Carries', timer: 'stopwatch', reps: 2, unit: 'carries', intensity: 8 },
     ]},
     3: { label: 'Long carry', exercises: [
-      { id: 'p1s3-bhc', name: 'Bear Hug Carries', timer: 'countdown', time: 600, timeRange: [600, 1200], intensity: 5, grace: 10, remember: ['time'] },
+      { id: 'p1s3-bhc', name: 'Bear Hug Carries', timer: 'countdown', time: 600, timeRange: [600, 1200], intensity: 5, unit: 'carries', grace: 10, remember: ['time'] },
     ]},
   },
   2: {

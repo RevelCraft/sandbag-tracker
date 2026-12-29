@@ -96,12 +96,12 @@ function renderWorkout(dir) {
       <svg class="ring" viewBox="0 0 248 248"><circle class="track" cx="124" cy="124" r="${R}"/><circle id="arc" class="arc" cx="124" cy="124" r="${R}" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
       <button class="ring-btn ${running ? '' : 'off'}" data-a="log" ${running ? '' : 'disabled'}>
         <span id="reps" class="reps tnum">${running ? A.run.reps.length : 0}</span>
-        <span class="ring-lbl">${running ? (cfg.tapToFinish ? 'Tap when done' : 'Tap to log rep') : 'reps'}</span>
+        <span class="ring-lbl">${running ? (cfg.tapToFinish ? 'Tap when done' : cfg.unit === 'carries' ? 'Tap after each carry' : 'Tap to log rep') : cfg.unit || 'reps'}</span>
       </button>
     </div>
     <div class="under">
-      ${running ? `<button class="text-btn" data-a="undo" id="undo" ${A.run.reps.length ? '' : 'hidden'}>Undo last rep</button>`
-        : last ? `<span class="muted">Set ${setI}: ${fmt(last.time)}${last.overtime ? ` (+${fmt(last.overtime)})` : ''} · ${last.reps} reps</span>`
+      ${running ? `<button class="text-btn" data-a="undo" id="undo" ${A.run.reps.length ? '' : 'hidden'}>Undo last ${cfg.unit === 'carries' ? 'carry' : 'rep'}</button>`
+        : last ? `<span class="muted">Set ${setI}: ${fmt(last.time)}${last.overtime ? ` (+${fmt(last.overtime)})` : ''} · ${last.reps} ${cfg.unit || 'reps'}</span>`
         : cfg.sides && setI === 0 ? `<button class="text-btn" data-a="side">Start side: ${ex.startSide === 'L' ? 'Left' : 'Right'}</button>` : ''}
     </div>
     <div class="wk-foot">
@@ -275,9 +275,9 @@ function adjustSheet() {
   if (cfg.timer === 'emom') rows.push(['min', 'Minutes'], ['pm', 'Reps per minute']);
   else if (t.time && cfg.timer !== 'stopwatch') rows.push(['time', cfg.timer === 'leadin' ? 'Target' : 'Time', fmt(t.time)]);
   if (t.holdSec) rows.push(['hold', 'Hold seconds']);
-  if (t.reps) rows.push(['reps', 'Reps', t.reps]);
+  if (t.reps) rows.push(['reps', cfg.unit === 'carries' ? 'Carries' : 'Reps', t.reps]);
   if (t.repRange) rows.push(['range', 'Rep target', t.repRange[0] === t.repRange[1] ? t.repRange[0] : `${t.repRange[0]} to ${t.repRange[1]}`]);
-  if (cfg.timer !== 'emom') rows.push(['sets', cfg.sides ? 'Sets per side' : 'Sets', t.sets]);
+  if (cfg.timer !== 'emom' && !(cfg.unit && t.reps)) rows.push(['sets', cfg.sides ? 'Sets per side' : 'Sets', t.sets]);
   const step = k => k === 'time' ? (t.timeRange ? 60 : t.time > 120 ? 30 : t.time > 20 ? 5 : 1) : 1;
   const render = () => `<h3>Adjust ${esc(cfg.name)}</h3><p class="muted">This workout only.${rows.some(r => r[0] === 'time') ? ' Tap the time to type it.' : ''}${t.repRange ? ' Tap + or − on the rep target to set one number.' : ''}</p>
     ${rows.map(([k, l]) => `<div class="adj"><span>${l}</span><div class="stepper">
@@ -346,6 +346,6 @@ export function exList(w) {
   return `<div class="list">${w.exercises.map(e => `<div class="ex-row ${e.skipped ? 'skipped' : ''}">
     <div class="ex-row-top"><b>${esc(e.name)}</b><span class="muted">${e.skipped ? 'Skipped' : (e.weight ?? '') + (e.weight != null ? ' lb' : '')}</span></div>
     ${e.skipped ? '' : e.sets.map((s, i) => `<div class="set-line tnum"><span>${e.sets.length > 1 ? `Set ${i + 1}${s.side ? ' · ' + s.side : ''}` : esc(e.targetText || '')}</span>
-      <span>${s.reps ?? 0} reps · ${s.time != null ? fmt(s.time) : 'n/a'}${s.overtime ? ` <em class="ot-txt">+${fmt(s.overtime)}</em>` : ''}</span></div>`).join('')}
+      <span>${s.reps ?? 0} ${findCfg(e.exId)?.unit || 'reps'} · ${s.time != null ? fmt(s.time) : 'n/a'}${s.overtime ? ` <em class="ot-txt">+${fmt(s.overtime)}</em>` : ''}</span></div>`).join('')}
   </div>`).join('')}</div>`;
 }

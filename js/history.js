@@ -122,7 +122,7 @@ function manualForm(existing) {
       <label class="field inline"><span>Weight (lb)</span><input data-f="${i}:w" type="number" inputmode="decimal" value="${e.weight ?? ''}"></label>
       ${e.sets.map((s, j) => `<div class="set-edit"><span class="muted small">Set ${j + 1}</span>
         ${findCfg(e.exId)?.sides ? `<select data-f="${i}:${j}:side"><option ${s.side === 'R' ? 'selected' : ''}>R</option><option ${s.side === 'L' ? 'selected' : ''}>L</option></select>` : ''}
-        <input data-f="${i}:${j}:reps" type="number" inputmode="numeric" placeholder="Reps" value="${s.reps ?? ''}">
+        <input data-f="${i}:${j}:reps" type="number" inputmode="numeric" placeholder="${findCfg(e.exId)?.unit === 'carries' ? 'Carries' : 'Reps'}" value="${s.reps ?? ''}">
         <input data-f="${i}:${j}:time" type="text" inputmode="numeric" placeholder="m:ss" value="${s.time != null ? fmt(s.time) : ''}"></div>`).join('')}
       <div class="row-2 tight"><button class="text-btn small" data-a="addSet" data-v="${i}">+ Add set</button>${e.sets.length > 1 ? `<button class="text-btn small" data-a="rmSet" data-v="${i}">Remove set</button>` : ''}</div>`}
     </div>`).join('')}
