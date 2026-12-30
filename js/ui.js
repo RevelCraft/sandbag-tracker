@@ -65,3 +65,12 @@ export const icon = {
   pencil: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
 };
+
+// Time boxes format as you type, like a microwave: 1 -> 0:01, 13 -> 0:13, 130 -> 1:30.
+export function liveTime(input) {
+  input.addEventListener('focus', () => setTimeout(() => input.select(), 0));   // typing replaces the old value
+  input.addEventListener('input', () => {
+    const d = input.value.replace(/\D/g, '').replace(/^0+/, '').slice(-4);
+    input.value = d ? `${+d.slice(0, -2) || 0}:${d.slice(-2).padStart(2, '0')}` : '';
+  });
+}

@@ -1,5 +1,5 @@
 import { S, db, saveSettings } from './db.js';
-import { show, sheet, closeSheet, confirmSheet, icon, toast } from './ui.js';
+import { show, sheet, closeSheet, confirmSheet, icon, toast, liveTime } from './ui.js';
 import { cue, unlockAudio, haptic } from './audio.js';
 import { HOLD_TO_STOP_MS } from './program.js';
 import { fmt, parseTime, esc, uid, today, findCfg, sessionCfg, buildTarget, targetText, totalSets, sideFor, rememberFrom } from './logic.js';
@@ -299,6 +299,7 @@ function adjustSheet() {
     persist(); renderWorkoutQuiet();
   } }, panel => {
     const ti = panel.querySelector('#v-time');
+    if (ti) liveTime(ti);
     if (ti) ti.addEventListener('change', () => {
       let n = parseTime(ti.value.includes(':') ? ti.value : '0:' + ti.value);
       if (n == null || n < 5) n = 5;

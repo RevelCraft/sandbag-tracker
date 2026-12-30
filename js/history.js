@@ -1,5 +1,5 @@
 import { S, db, saveSettings } from './db.js';
-import { show, confirmSheet, icon, toast } from './ui.js';
+import { show, confirmSheet, icon, toast, liveTime } from './ui.js';
 import { PROGRAM } from './program.js';
 import { esc, uid, today, niceDate, fmt, parseTime, findCfg, buildTarget, targetText, totalSets, sideFor, rememberFrom, COLS, rowsFor } from './logic.js';
 import { exList } from './workout.js';
@@ -131,6 +131,7 @@ function manualForm(existing) {
     <div class="foot-space"></div>
     <div class="sticky-foot"><button class="btn primary xl" data-a="save">Save workout</button></div>
   </div>`, actions, root => {
+    root.querySelectorAll('[data-f$=":time"]').forEach(liveTime);
     root.querySelector('#f-phase').onchange = e => { read(); f.phase = +e.target.value; exs = build(); render(); };
     root.querySelector('#f-sess').onchange = e => { read(); f.session = +e.target.value; exs = build(); render(); };
   }, true);
