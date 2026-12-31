@@ -70,7 +70,7 @@ export function sideFor(cfg, i, startSide) {
 }
 
 // ---------- weeks, cycles, deload ----------
-// Week anchors: [{ date, index }]. Weeks roll every 7 days from the latest anchor.
+// Week anchors: [{ date, index, after? }]. Weeks roll every 7 days from the latest anchor.
 // "Start next week" adds an anchor today, so a week can end early.
 const anchors = () => S.cycle.anchors?.length ? S.cycle.anchors : [{ date: S.cycle.start, index: 0 }];
 function anchorFor(iso) {
@@ -89,10 +89,16 @@ export function dayOfWeek(iso = today()) {
   const a = anchorFor(iso);
   return a ? (dayNum(iso) - dayNum(a.date)) % 7 + 1 : null;
 }
+// A workout logged earlier on the day you started a new week stays in the old week.
+export function weekOfWorkout(w) {
+  if (!S.cycle) return null;
+  const early = anchors().find(a => a.date === w.date && a.after && w.startedAt < a.after);
+  return early ? early.index - 1 : weekOf(w.date);
+}
 export function startNextWeek() {
   const list = [...anchors()], t = today();
-  const next = { date: t, index: currentWeek() + 1 };
-  S.cycle.anchors = [...list.filter(x => x.date !== t), next];
+  const next = { date: t, index: currentWeek() + 1, after: Date.now() };
+  S.cycle.anchors = [...list, next];
 }
 export const weekResolved = st => Object.values(st).every(v => v !== 'todo');
 export const currentWeek = () => weekOf(today());
@@ -101,7 +107,7 @@ export const currentWeek = () => weekOf(today());
 export function weekStatus(workouts, week, phase) {
   const st = { 1: 'todo', 2: 'todo', 3: 'todo' };
   for (const w of workouts) {
-    if (w.phase !== phase || weekOf(w.date) !== week) continue;
+    if (w.phase !== phase || weekOfWorkout(w) !== week) continue;
     if (w.status === 'done') st[w.session] = 'done';
     else if (st[w.session] === 'todo') st[w.session] = 'skipped';
   }
@@ -126,12 +132,12 @@ export function autoDeloadOff(workouts) {
 export function regularWeeks(workouts) {
   if (!S.cycle) return 0;
   const cw = currentWeek();
-  const inCycle = workouts.filter(w => weekOf(w.date) != null);
+  const inCycle = workouts.filter(w => weekOfWorkout(w) != null);
   let lastDeload = -1;
-  for (const w of inCycle) if (w.deload) lastDeload = Math.max(lastDeload, weekOf(w.date));
+  for (const w of inCycle) if (w.deload) lastDeload = Math.max(lastDeload, weekOfWorkout(w));
   let n = 0;
   for (let wk = lastDeload + 1; wk <= cw; wk++) {
-    const ws = inCycle.filter(w => weekOf(w.date) === wk);
+    const ws = inCycle.filter(w => weekOfWorkout(w) === wk);
     const finished = wk < cw || resolved(weekStatus(inCycle, wk, S.cycle.phase));
     if (finished && ws.some(w => w.status === 'done' && !w.deload)) n++;
   }

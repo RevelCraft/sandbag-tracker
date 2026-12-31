@@ -192,12 +192,13 @@ function cycleSheet(r) {
     <p class="muted">${r.existing ? `${r.existing} already in the app. ` : ''}${r.bad ? `${r.bad} could not be read. ` : ''}Now set your cycle.</p>
     <label class="field"><span>This cycle started</span><input id="c-start" type="date" value="${S.cycle?.start || r.first}" max="${t}"></label>
     <label class="field"><span>Week you are on</span><input id="c-week" type="number" inputmode="numeric" min="1" value="${S.cycle ? currentWeek() + 1 : Math.floor((dayNum(t) - dayNum(r.first)) / 7) + 1}"></label>
-    <label class="field"><span>This week started</span><input id="c-now" type="date" value="${t}" max="${t}"></label>
+    <label class="field"><span>This week started</span><input id="c-now" type="date" max="${t}"></label>
     <button class="btn primary" data-a="ok">Save cycle</button><button class="btn ghost" data-a="__close">Keep current settings</button>`, {
     ok: async () => {
       const start = document.getElementById('c-start').value, now = document.getElementById('c-now').value;
       const week = Math.max(1, Math.round(+document.getElementById('c-week').value || 1));
-      if (!start || !now || now < start) return toast('This week cannot start before the cycle');
+      if (!now) return toast('Pick the day this week started');
+      if (!start || now < start) return toast('This week cannot start before the cycle');
       const anchors = week === 1 || now === start ? [{ date: now === start ? start : now, index: week - 1 }] : [{ date: start, index: 0 }, { date: now, index: week - 1 }];
       S.cycle = { start: anchors[0].date, phase: r.phase, anchors }; S.selPhase = r.phase;
       await saveSettings(); closeSheet(); toast('Cycle saved'); home();
