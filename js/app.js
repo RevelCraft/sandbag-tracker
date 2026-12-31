@@ -6,6 +6,7 @@ import { cue, unlockAudio } from './audio.js';
 import { startWorkout, resumeActive, setHome } from './workout.js';
 import { historyScreen } from './history.js';
 import { APP_VERSION, APP_DATE } from './version.js';
+import { importCsv } from './import.js';
 import { startSync, syncAll, testConnection } from './sync.js';
 
 export async function home() {
@@ -139,12 +140,17 @@ export function settings() {
     <div class="row-2"><button class="btn secondary" data-a="saveUrl">Save</button><button class="btn secondary" data-a="test">Test connection</button></div>
     <p class="muted small" id="syncmsg">${S.sheetUrl ? 'Workouts sync automatically. Offline workouts wait and retry.' : 'Not set up. Workouts stay on this phone until you add the URL.'}</p>
     <button class="btn ghost" data-a="copyCode">Copy Apps Script code</button>
+    <p class="eyebrow mt">Restore</p>
+    <button class="btn secondary" data-a="pickCsv">Import history</button>
+    <p class="muted small">Choose the CSV download of your sheet's Workouts tab.</p>
+    <input id="csvfile" type="file" accept=".csv,text/csv,text/comma-separated-values" hidden>
     <p class="eyebrow mt">App version</p>
     <div class="set-row"><div><b>Version ${APP_VERSION}</b><small id="vstat">Checking...</small></div>
       <button class="btn small secondary" data-a="checkUpdate">Check for update</button></div>
     <div class="foot-space"></div>
   </div>`, {
     back: () => home(),
+    pickCsv: () => document.getElementById('csvfile').click(),
     checkUpdate: async () => {
       const el = document.getElementById('vstat'); el.textContent = 'Checking...';
       try { const r = await navigator.serviceWorker.getRegistration(); await r?.update(); } catch {}
@@ -168,7 +174,35 @@ export function settings() {
       catch { toast('Copy failed. Open apps-script/Code.gs on GitHub instead.'); }
     },
     testSound: () => { unlockAudio(); cue.zero(); },
-  }, () => versionStatus());
+  }, root => {
+    versionStatus();
+    root.querySelector('#csvfile').onchange = async e => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      try { const r = await importCsv(await file.text()); cycleSheet(r); }
+      catch (err) { toast(err.message || 'Import failed'); }
+    };
+  });
+}
+
+// The sheet does not store your cycle, so ask for it after an import.
+function cycleSheet(r) {
+  const t = today();
+  sheet(`<h3>${r.added} workout${r.added === 1 ? '' : 's'} restored</h3>
+    <p class="muted">${r.existing ? `${r.existing} already in the app. ` : ''}${r.bad ? `${r.bad} could not be read. ` : ''}Now set your cycle.</p>
+    <label class="field"><span>This cycle started</span><input id="c-start" type="date" value="${S.cycle?.start || r.first}" max="${t}"></label>
+    <label class="field"><span>Week you are on</span><input id="c-week" type="number" inputmode="numeric" min="1" value="${S.cycle ? currentWeek() + 1 : Math.floor((dayNum(t) - dayNum(r.first)) / 7) + 1}"></label>
+    <label class="field"><span>This week started</span><input id="c-now" type="date" value="${t}" max="${t}"></label>
+    <button class="btn primary" data-a="ok">Save cycle</button><button class="btn ghost" data-a="__close">Keep current settings</button>`, {
+    ok: async () => {
+      const start = document.getElementById('c-start').value, now = document.getElementById('c-now').value;
+      const week = Math.max(1, Math.round(+document.getElementById('c-week').value || 1));
+      if (!start || !now || now < start) return toast('This week cannot start before the cycle');
+      const anchors = week === 1 || now === start ? [{ date: now === start ? start : now, index: week - 1 }] : [{ date: start, index: 0 }, { date: now, index: week - 1 }];
+      S.cycle = { start: anchors[0].date, phase: r.phase, anchors }; S.selPhase = r.phase;
+      await saveSettings(); closeSheet(); toast('Cycle saved'); home();
+    },
+  });
 }
 
 async function versionStatus() {
