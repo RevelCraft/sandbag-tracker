@@ -70,7 +70,7 @@ export function sideFor(cfg, i, startSide) {
 }
 
 // ---------- weeks, cycles, deload ----------
-// Week anchors: [{ date, index, after? }]. Weeks roll every 7 days from the latest anchor.
+// Week anchors: [{ date, index, keep? }]. Weeks roll every 7 days from the latest anchor.
 // "Start next week" adds an anchor today, so a week can end early.
 const anchors = () => S.cycle.anchors?.length ? S.cycle.anchors : [{ date: S.cycle.start, index: 0 }];
 function anchorFor(iso) {
@@ -92,12 +92,12 @@ export function dayOfWeek(iso = today()) {
 // A workout logged earlier on the day you started a new week stays in the old week.
 export function weekOfWorkout(w) {
   if (!S.cycle) return null;
-  const early = anchors().find(a => a.date === w.date && a.after && w.startedAt < a.after);
+  const early = anchors().find(a => a.date === w.date && a.keep?.includes(w.id));
   return early ? early.index - 1 : weekOf(w.date);
 }
-export function startNextWeek() {
+export function startNextWeek(workouts) {
   const list = [...anchors()], t = today();
-  const next = { date: t, index: currentWeek() + 1, after: Date.now() };
+  const next = { date: t, index: currentWeek() + 1, keep: workouts.filter(w => w.date === t).map(w => w.id) };
   S.cycle.anchors = [...list, next];
 }
 export const weekResolved = st => Object.values(st).every(v => v !== 'todo');

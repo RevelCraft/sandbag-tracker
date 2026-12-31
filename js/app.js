@@ -82,7 +82,7 @@ const homeActions = {
       n: async () => { closeSheet(); S.cycle.phase = v; S.deload = { on: false, week: null, cycleStart: null }; await saveSettings(); home(); },
     });
   },
-  nextWeekNow: async () => { startNextWeek(); S.selSession = 1; await saveSettings(); toast(`Week ${currentWeek() + 1} started`); home(); },
+  nextWeekNow: async () => { startNextWeek(await db.all()); S.selSession = 1; await saveSettings(); toast(`Week ${currentWeek() + 1} started`); home(); },
   nextWeek: async () => {
     if (!await confirmSheet({ title: `Start week ${currentWeek() + 2} today?`, body: `Week ${currentWeek() + 1} ends now. Sessions still To do stay unfinished in that week. Your history is kept.`, yes: `Start week ${currentWeek() + 2}` })) return;
     homeActions.nextWeekNow();
